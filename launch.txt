@@ -1,0 +1,1 @@
+Now in the right side png image view the points and projection are correct. However, I cannot zoom into the right side image with the scroll wheel, or move around using the middle click. 

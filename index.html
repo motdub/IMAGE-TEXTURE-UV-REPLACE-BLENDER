@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GLB Point Editor + UV Image Projector</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <!--
+      ============================================================================
+      SPLITSCREEN LAYOUT
+      ----------------------------------------------------------------------------
+      LEFT  pane (#viewport-pane) : interactive 3D view of the imported .glb shown
+                                    as editable "points" (vertices) the user can
+                                    select + move with Blender-style shortcuts.
+      RIGHT pane (#uv-pane)       : interactive 2D UV-unwrap editor that shows the
+                                    UV islands over a chosen .png. UV points can be
+                                    selected + moved here too. Both panes share ONE
+                                    selection so they stay perfectly in sync.
+      ============================================================================
+    -->
+    <div id="app-container">
+      <!-- ===================== LEFT: 3D VIEWPORT ===================== -->
+      <div id="viewport-pane">
+        <!-- Three.js WebGL canvas is appended into this container at runtime. -->
+        <div id="canvas-container"></div>
+        <!-- Yellow rubber-band rectangle drawn during box-select (B). -->
+        <div id="box-select-overlay"></div>
+
+        <!-- Heads-up display: current mode/tool/selection + keyboard help. -->
+        <div id="hud">
+          <div class="hud-row">
+            <span class="hud-label">Mode</span>
+            <span id="hud-mode" class="badge badge-vertex">VERTEX</span>
+          </div>
+          <div class="hud-row">
+            <span class="hud-label">Tool</span>
+            <span id="hud-tool" class="badge badge-idle">IDLE</span>
+            <span id="hud-axis" class="badge badge-axis" style="display:none"></span>
+          </div>
+          <div class="hud-row">
+            <span class="hud-label">Selected</span>
+            <span id="hud-selected">None</span>
+          </div>
+          <div class="hud-help">
+            <p><b>1 / 2 / 3</b> Vertex / Edge / Face mode</p>
+            <p><b>A</b> Select all &nbsp; <b>B</b> Box select (move, then click) &nbsp; <b>Alt+A</b> Deselect</p>
+
+            <p><b>G</b> Grab &nbsp; <b>R</b> Rotate &nbsp; <b>S</b> Scale</p>
+            <p><b>X / Y / Z</b> Axis lock (during transform)</p>
+            <p><b>Esc / RClick</b> Cancel &nbsp; <b>LClick</b> Confirm</p>
+            <p><b>Ctrl+Z</b> Undo &nbsp; <b>Ctrl+Shift+Z / Ctrl+Y</b> Redo</p>
+            <p><b>Mid-drag</b> Orbit &nbsp; <b>Shift+Mid</b> Pan &nbsp; <b>Scroll</b> Zoom</p>
+            <p><b>P</b> Project from view (selection if any, else whole)</p>
+            <p><b>Right-click</b> Context menu (whole / selection projection)</p>
+            <p class="hud-uv"><b>UV editor:</b> click/drag points &nbsp; <b>G/S/R</b> move/scale/rotate</p>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ===================== RIGHT: UV EDITOR ===================== -->
+      <div id="uv-pane">
+        <div id="uv-toolbar">
+          <span class="uv-label">UV Unwrap / Image Projection</span>
+          <button id="btn-import-glb" title="Import a .glb model as editable points">Import .glb</button>
+          <button id="btn-load-png" title="Load a .png image to project onto the model">Load .png</button>
+          <button id="btn-project-view" title="Project UVs from the current 3D camera view">Project from View</button>
+          <button id="btn-export-glb" title="Export the edited model (with baked UVs) as .glb">Export .glb</button>
+        </div>
+
+        <!-- The UV editor canvas. Box-select overlay is drawn with canvas pixels. -->
+        <div id="uv-canvas-wrap">
+          <canvas id="uv-canvas"></canvas>
+        </div>
+
+        <div id="uv-info">
+          <span id="uv-model-info">No model loaded</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hidden native file inputs triggered by the toolbar buttons. -->
+    <input type="file" id="glb-file-input" accept=".glb" style="display:none" />
+    <input type="file" id="png-file-input" accept=".png,.jpg,.jpeg" style="display:none" />
+
+    <!-- Floating right-click context menu (populated at runtime). -->
+    <div id="context-menu" class="context-menu" style="display:none"></div>
+
+    <!-- App entry point. All other modules are imported from here. -->
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>
