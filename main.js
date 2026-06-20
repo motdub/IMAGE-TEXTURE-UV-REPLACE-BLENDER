@@ -20,7 +20,8 @@
  */
 
 import * as THREE from 'three';
-import { state } from './src/core/app-state.js';
+import { state, toggleXray } from './src/core/app-state.js';
+
 import { initScene, startRenderLoop } from './src/core/scene.js';
 import { initCameraControls, focusOn } from './src/core/camera-controls.js';
 import { initViewportInput } from './src/edit/viewport-input.js';
@@ -138,8 +139,16 @@ document.getElementById('btn-project-view').addEventListener('click', () => {
   projectFromCurrentView('auto');
 });
 
+// --- X-ray toggle ----------------------------------------------------------
+// OFF (default): box select only grabs the camera-facing side of the model.
+// ON: box select sees through and grabs both sides (the original behavior).
+document.getElementById('btn-xray').addEventListener('click', () => {
+  toggleXray();
+});
+
 
 // --- Export .glb -----------------------------------------------------------
+
 document.getElementById('btn-export-glb').addEventListener('click', () => {
   exportGlb();
 });

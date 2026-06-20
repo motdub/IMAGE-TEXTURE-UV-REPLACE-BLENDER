@@ -106,8 +106,44 @@ export function selectAll() {
 export function deselectAll() { clearSelection(); }
 
 /**
+ * Decide whether a vertex is HIDDEN behind the model surface from the camera's
+ * point of view. Used to keep box select on the front (camera-facing) side only
+ * when X-ray mode is OFF.
+ *
+ * We cast a ray from the camera toward the vertex (in world space) and test it
+ * against the model surface. If the surface is hit measurably CLOSER than the
+ * vertex itself, something is in front of it — so the vertex is on the back and
+ * should be skipped. A small tolerance (scaled to the model size) prevents the
+ * vertex's own front-facing surface from counting as an occluder.
+ * @param {THREE.Vector3} worldPos - The vertex position in world space.
+ * @param {number} tol - Distance tolerance (model-size dependent).
+ * @returns {boolean} True if the vertex is occluded (hidden) from the camera.
+ */
+function isOccluded(worldPos, tol) {
+  const cam = state.camera.position;
+  const dir = worldPos.clone().sub(cam);
+  const vertexDist = dir.length();
+  if (vertexDist <= 1e-6) return false;
+  dir.normalize();
+  state.raycaster.set(cam, dir);
+  state.raycaster.far = vertexDist + tol;
+  const hits = state.raycaster.intersectObject(state.model.mesh, false);
+  for (const h of hits) {
+    // A surface hit clearly nearer than the vertex means the vertex is behind it.
+    if (h.distance < vertexDist - tol) return true;
+  }
+  return false;
+}
+
+/**
  * Select every point whose screen position falls inside a pixel rectangle.
  * Called when a box-select drag finishes.
+ *
+ * By default (X-ray OFF) only points on the surface FACING the camera are
+ * selected: points hidden behind the model (e.g. the back of a head) are
+ * skipped, so a front-only projection like eyes never wraps onto the far side.
+ * Turning X-ray ON (state.xrayEnabled) restores the see-through behavior where
+ * every enclosed point on both sides is selected.
  * @param {number} x1 - Rectangle left.
  * @param {number} y1 - Rectangle top.
  * @param {number} x2 - Rectangle right.
@@ -118,14 +154,34 @@ export function boxSelect(x1, y1, x2, y2, additive) {
   if (!state.model) return;
   const minX = Math.min(x1, x2), maxX = Math.max(x1, x2);
   const minY = Math.min(y1, y2), maxY = Math.max(y1, y2);
-  const count = state.model.geometry.attributes.position.count;
+  const p = state.model.geometry.attributes.position;
+  const count = p.count;
   const scratch = new THREE.Vector3();
+
+  // Tolerance for the occlusion test, scaled to the model so it works at any
+  // size. Computed once from the bounding sphere radius (only when X-ray OFF).
+  let tol = 0.01;
+  if (!state.xrayEnabled) {
+    state.model.geometry.computeBoundingSphere();
+    const r = state.model.geometry.boundingSphere ? state.model.geometry.boundingSphere.radius : 1;
+    tol = Math.max(r * 0.01, 1e-4);
+  }
+
+  const worldPos = new THREE.Vector3();
   const inside = [];
   for (let i = 0; i < count; i++) {
     const s = vertexToScreen(i, scratch);
     if (s.behind) continue;
-    if (s.x >= minX && s.x <= maxX && s.y >= minY && s.y <= maxY) inside.push(i);
+    if (s.x < minX || s.x > maxX || s.y < minY || s.y > maxY) continue;
+    // X-ray OFF: drop points hidden behind the surface (back-facing side).
+    if (!state.xrayEnabled) {
+      worldPos.set(p.getX(i), p.getY(i), p.getZ(i));
+      state.model.mesh.localToWorld(worldPos);
+      if (isOccluded(worldPos, tol)) continue;
+    }
+    inside.push(i);
   }
   if (additive) addToSelection(inside);
   else setSelection(inside);
 }
+

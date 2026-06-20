@@ -20,7 +20,8 @@
  * ============================================================================
  */
 
-import { state } from '../core/app-state.js';
+import { state, toggleXray } from '../core/app-state.js';
+
 import { selectAll, deselectAll } from './selection-3d.js';
 import { startTransform, setAxisLock, isTransforming, cancelTransform } from './transform-3d.js';
 import { beginBoxSelect, cancelBoxSelect, isBoxSelecting } from './viewport-input.js';
@@ -49,6 +50,12 @@ function onKeyDown(e) {
     return;
   }
   if ((e.ctrlKey || e.metaKey) && k === 'y') { redo(); e.preventDefault(); return; }
+
+  // ---- X-ray toggle (Alt+Z, like Blender) -------------------------------
+  // OFF (default) = box select only grabs the camera-facing side; ON = both
+  // sides. Works regardless of which pane is focused.
+  if (e.altKey && k === 'z') { toggleXray(); e.preventDefault(); return; }
+
 
   // ---- UV editor focused: route grab/scale/rotate/cancel there -----------
   if (state.focusedPane === 'uv') {

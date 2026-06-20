@@ -55,6 +55,9 @@ A lean, browser-based tool that imports a `.glb`, turns its vertices into **edit
 5. Use the **Project from View** tool (button, `P` key, or right-click menu) to project the image onto the model from the current camera angle. With vertices selected, only the selected region is projected; with nothing selected, the whole model is projected.
 6. Edit points in either pane, then **Export `.glb`** to save the edited geometry + projected texture.
 
+> **Front-only box select (X-ray):** By default, box select (`B`) only grabs the points on the side of the mesh **facing the camera** — points hidden on the far side are skipped. This is what lets you, for example, project eyes onto **only the front of a head** without them also landing on the back. If you *want* the selection to go all the way through to the other side, enable **X-ray** mode (the **X-ray** toolbar button or **Alt+Z**); then box select grabs every enclosed point on both sides and projection wraps right through. X-ray is **OFF by default** every time you open the program. See [Front-only box select vs. X-ray](#front-only-box-select-vs-x-ray).
+
+
 ---
 
 ## What it does
@@ -84,8 +87,10 @@ Both panes read/write the **same** `state.selectedVertices` set.
 ### 3D viewport (left)
 - **1 / 2 / 3** — Vertex / Edge / Face mode label
 - **A** — Select all · **Alt+A** — Deselect all
-- **B** — Box select (press B, move the mouse to size the rectangle, then click to confirm; **Esc** cancels)
+- **B** — Box select (press B, move the mouse to size the rectangle, then click to confirm; **Esc** cancels). By default this selects **only the camera-facing side**; turn on X-ray to select through to the far side.
+- **Alt+Z** — Toggle **X-ray** mode (also a toolbar button). OFF (default) = box select front side only; ON = box select sees through both sides.
 - **G / R / S** — Grab / Rotate / Scale the selection
+
 - **X / Y / Z** — Lock the active transform to an axis (toggle)
 - **Esc / Right-click** — Cancel the active transform · **Left-click** — Confirm
 - **Ctrl+Z** — Undo · **Ctrl+Shift+Z / Ctrl+Y** — Redo
@@ -107,7 +112,27 @@ Both panes read/write the **same** `state.selectedVertices` set.
 
 ---
 
+## Front-only box select vs. X-ray
+
+When you box-select points in the 3D viewport, the same screen rectangle can cover **both** the near surface of the model and the surface hidden behind it (e.g. the front *and* the back of a head). Selecting both sides means a "Project from View" of, say, a pair of eyes would land them on the front **and** the back — almost never what you want.
+
+To fix this, box select is **occlusion-aware**:
+
+- **X-ray OFF (the default at every startup):** box select keeps **only the points on the surface facing the camera**. Any point hidden behind the model surface is skipped. So you can box-select the front of a head, project eyes, and they stay on the front only.
+- **X-ray ON:** box select reverts to the original see-through behaviour — **every** enclosed point on **both** sides is selected, and projection wraps right through to the far side. Use this when you deliberately want a texture on both sides, or to grab the whole region at once.
+
+**How to toggle X-ray:**
+- Click the **X-ray** button in the toolbar (it reads `X-ray: Off` / `X-ray: On`), or
+- Press **Alt+Z** (Blender's X-ray shortcut).
+
+The current state is shown both on the button and in the HUD's **X-ray** badge (`OFF` / `ON`). X-ray always starts **OFF** when the program opens.
+
+**How it works under the hood:** for each candidate point inside the box, a ray is cast from the camera toward that point and tested against the model surface. If the surface is hit *closer* than the point itself, the point is on the hidden (back) side and is dropped. The distance tolerance scales with the model's size so it works for any imported `.glb`. (See `src/edit/selection-3d.js`.)
+
+---
+
 ## Project structure
+
 
 Every file is kept small (~200 lines) with descriptive header comments so both humans and AI tools can navigate quickly.
 

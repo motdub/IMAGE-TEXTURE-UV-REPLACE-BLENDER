@@ -43,9 +43,16 @@
             <span class="hud-label">Selected</span>
             <span id="hud-selected">None</span>
           </div>
+          <div class="hud-row">
+            <span class="hud-label">X-ray</span>
+            <span id="hud-xray" class="badge badge-idle">OFF</span>
+          </div>
+
           <div class="hud-help">
             <p><b>1 / 2 / 3</b> Vertex / Edge / Face mode</p>
             <p><b>A</b> Select all &nbsp; <b>B</b> Box select (move, then click) &nbsp; <b>Alt+A</b> Deselect</p>
+            <p><b>Alt+Z</b> X-ray toggle (off = front side only when box selecting)</p>
+
 
             <p><b>G</b> Grab &nbsp; <b>R</b> Rotate &nbsp; <b>S</b> Scale</p>
             <p><b>X / Y / Z</b> Axis lock (during transform)</p>
@@ -67,7 +74,9 @@
           <button id="btn-import-glb" title="Import a .glb model as editable points">Import .glb</button>
           <button id="btn-load-png" title="Load a .png image to project onto the model">Load .png</button>
           <button id="btn-project-view" title="Project UVs from the current 3D camera view">Project from View</button>
+          <button id="btn-xray" title="Toggle X-ray: OFF (default) box-selects only the camera-facing side; ON selects through to the far side (Alt+Z)">X-ray: Off</button>
           <button id="btn-export-glb" title="Export the edited model (with baked UVs) as .glb">Export .glb</button>
+
         </div>
 
         <!-- The UV editor canvas. Box-select overlay is drawn with canvas pixels. -->

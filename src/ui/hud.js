@@ -17,7 +17,7 @@
 import { state } from '../core/app-state.js';
 
 // Cached DOM references (looked up once in initHud).
-let elMode, elTool, elAxis, elSelected;
+let elMode, elTool, elAxis, elSelected, elXray, btnXray;
 
 /** Cache the HUD elements and paint the initial state. Call once at startup. */
 export function initHud() {
@@ -25,6 +25,8 @@ export function initHud() {
   elTool = document.getElementById('hud-tool');
   elAxis = document.getElementById('hud-axis');
   elSelected = document.getElementById('hud-selected');
+  elXray = document.getElementById('hud-xray');
+  btnXray = document.getElementById('btn-xray');
   updateHud();
 }
 
@@ -35,7 +37,9 @@ export function updateHud() {
   updateToolBadge();
   updateAxisBadge();
   updateSelectedCount();
+  updateXrayBadge();
 }
+
 
 /** Mode badge: VERTEX / EDGE / FACE with a matching color class. */
 function updateModeBadge() {
@@ -66,3 +70,18 @@ function updateSelectedCount() {
   const n = state.selectedVertices.size;
   elSelected.textContent = n === 0 ? 'None' : `${n} point${n === 1 ? '' : 's'}`;
 }
+
+/**
+ * X-ray badge + toolbar button label. ON = box select sees through to the far
+ * side; OFF (default) = only the camera-facing side is box-selected.
+ */
+function updateXrayBadge() {
+  const on = state.xrayEnabled;
+  if (elXray) {
+    elXray.textContent = on ? 'ON' : 'OFF';
+    // Reuse existing badge colors: green-ish 'grab' when on, grey 'idle' when off.
+    elXray.className = 'badge badge-' + (on ? 'grab' : 'idle');
+  }
+  if (btnXray) btnXray.textContent = on ? 'X-ray: On' : 'X-ray: Off';
+}
+

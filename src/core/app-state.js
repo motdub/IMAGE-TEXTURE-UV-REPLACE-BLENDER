@@ -73,6 +73,15 @@ export const state = {
   // Which pane currently has keyboard focus: 'view' (3D) or 'uv'.
   focusedPane: 'view',
 
+  // --- X-ray (see-through) box select ------------------------------------
+  // When FALSE (the default at startup), box select only grabs the points on
+  // the surface FACING the camera — occluded (back-side) points are skipped, so
+  // e.g. projecting eyes only lands them on the front of a head. When TRUE,
+  // box select sees THROUGH the model and grabs every enclosed point on both
+  // sides (the original behavior). Toggled by the X-ray button or Alt+Z.
+  xrayEnabled: false,
+
+
   // --- Reusable scratch objects (avoid per-frame allocations) ------------
   raycaster: new THREE.Raycaster(),
   mouseNDC: new THREE.Vector2(),     // mouse in normalized device coords (-1..1)
@@ -122,6 +131,19 @@ export function clearSelection() {
   state.selectedVertices.clear();
   state.onSelectionChanged();
 }
+
+/**
+ * Toggle X-ray (see-through) box select on/off, then notify status listeners so
+ * the HUD badge + toolbar button label update. OFF (default) = box select only
+ * grabs the camera-facing side; ON = it selects through to the far side.
+ * @returns {boolean} The new xrayEnabled value.
+ */
+export function toggleXray() {
+  state.xrayEnabled = !state.xrayEnabled;
+  state.onStatusChanged();
+  return state.xrayEnabled;
+}
+
 
 /** Convenience: true when a model is loaded and has geometry. */
 export function hasModel() {
